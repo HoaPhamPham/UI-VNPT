@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Báo cáo tổng hợp số hồ sơ tiếp nhận theo Tỉnh, Thành phố - Bộ Nội vụ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #FAFAFA;
+      color: #262626;
+    }
+
+    /* Thanh cuộn tinh gọn */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F1F1;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C4C4C4;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A0A0A0;
+    }
+
+    /* Floating label cho bộ lọc */
+    .floating-group {
+      position: relative;
+    }
+    .floating-label {
+      position: absolute;
+      top: -9px;
+      left: 12px;
+      padding: 0 4px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #D46B38;
+      background: linear-gradient(to bottom, #FAFAFA 50%, #F2F2F2 50%);
+      z-index: 2;
+    }
+
+    /* Liên kết số liệu có thể click */
+    .stat-link {
+      color: #262626;
+      text-decoration: none;
+      font-weight: 400;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: text-decoration-color 0.15s ease, color 0.15s ease;
+      display: inline-block;
+    }
+    .stat-link:hover {
+      color: #111827;
+      text-decoration: underline;
+      text-decoration-color: #111827;
+      text-underline-offset: 3px;
+    }
+
+    /* Hiệu ứng mở modal */
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .modal-animate {
+      animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Bảng cố định viền gọn gàng */
+    .report-table th,
+    .report-table td {
+      border: 1px solid #E2E2E2;
+    }
+    .report-table thead th {
+      background-color: #F0F0F0;
+      color: #262626;
+      font-weight: 500;
+    }
+    .report-table tbody tr:hover td {
+      background-color: #FCF9F7;
+    }
+    .report-table tfoot td {
+      background-color: #E5E5E5;
+      font-weight: 700;
+      color: #1F2937;
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER TRÊN CÙNG -->
+  <header class="h-14 bg-white border-b border-gray-200 px-4 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+    <div class="flex items-center gap-4">
+      <!-- Nút menu hamburger màu cam -->
+      <button id="toggleSidebarBtn" class="p-1.5 rounded-lg hover:bg-orange-50 text-[#D46B38] transition" title="Ẩn/Hiện menu">
+        <i data-lucide="menu-square" class="w-6 h-6"></i>
+      </button>
+      <div class="flex items-center gap-2 cursor-pointer select-none">
+        <span class="text-lg font-semibold text-gray-800">Bộ Nội vụ</span>
+        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 ml-12 hidden sm:inline"></i>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-6">
+      <div class="flex items-center gap-2 border-l border-gray-200 pl-6">
+        <span class="text-sm font-medium text-gray-800">Phạm Thị Hòa</span>
+      </div>
+      <div class="flex items-center gap-1.5 cursor-pointer text-sm text-gray-700 hover:text-[#D46B38] transition">
+        <span>Tiếng Việt</span>
+        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+      </div>
+    </div>
+  </header>
+
+  <!-- KHUNG NỘI DUNG CHÍNH: SIDEBAR + MAIN -->
+  <div class="flex flex-1 min-h-[calc(100vh-3.5rem)] relative">
+
+    <!-- SIDEBAR BÊN TRÁI -->
+    <aside id="sidebar" class="w-[245px] shrink-0 bg-white border-r border-gray-200 py-3 overflow-y-auto transition-all duration-200 hidden md:block">
+      <nav class="flex flex-col space-y-0.5 text-[13px] leading-snug">
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium">
+          Thống kê hồ sơ tiếp nhận trong năm
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium">
+          Thống kê theo thông tư 09/2026/TT-BTP
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium">
+          Thống kê theo thông tư 01/2020/TT-VPCP
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium">
+          Thống kê theo Quyết định 274/QĐ-TTG năm 2019
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium">
+          Thống kê theo thông tư 02/2017/TT-VPCP
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium">
+          Thống kê theo thông tư 01/2018/TT-VPCP
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium">
+          Báo cáo Biểu số II.08/VPCP/KSTT
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium uppercase">
+          Báo cáo số hồ sơ tiếp nhận theo TTHC
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium uppercase">
+          Báo cáo tổng hợp số hồ sơ tiếp nhận theo xã, sở
+        </a>
+        <!-- MENU ĐANG ACTIVE -->
+        <a href="#" class="px-4 py-2.5 mr-2 bg-[#FCEEE6] text-[#D46B38] rounded-r-full font-semibold uppercase">
+          Báo cáo tổng hợp số hồ sơ tiếp nhận theo tỉnh, thành phố
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium uppercase">
+          Báo cáo danh sách xã, sở và tài khoản thụ hưởng
+        </a>
+        <a href="#" class="px-4 py-2.5 text-gray-700 hover:bg-gray-100 rounded-r-full transition font-medium uppercase">
+          Báo cáo số lượng tài khoản cán bộ
+        </a>
+      </nav>
+    </aside>
+
+    <!-- KHU VỰC NỘI DUNG CHÍNH -->
+    <main class="flex-1 bg-[#FAFAFA] p-4 sm:p-6 overflow-x-hidden">
+      <div class="max-w-full mx-auto">
+
+        <!-- TIÊU ĐỀ BÁO CÁO -->
+        <h1 class="text-lg sm:text-[19px] font-bold text-gray-800 uppercase tracking-tight mb-5">
+          BÁO CÁO TỔNG HỢP SỐ HỒ SƠ TIẾP NHẬN THEO TỈNH, THÀNH PHỐ
+        </h1>
+
+        <!-- BỘ LỌC TRÊN 1 HÀNG -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+          <!-- Chọn cơ quan/đơn vị -->
+          <div class="floating-group">
+            <label class="floating-label">Chọn cơ quan/đơn vị</label>
+            <div class="relative flex items-center bg-[#F2F2F2] rounded-md border border-transparent focus-within:border-[#D46B38] focus-within:bg-white transition">
+              <select id="filterOrg" class="w-full bg-transparent px-3.5 py-2.5 pr-16 text-sm text-gray-800 focus:outline-none appearance-none cursor-pointer">
+                <option value="ALL">Tất cả</option>
+                <option value="DVKT">Đơn vị Kiểm thử</option>
+                <option value="H00">Kiểm định</option>
+                <option value="H01">UBND Tỉnh An Giang</option>
+                <option value="H05">UBND Thành phố Bắc Ninh</option>
+                <option value="H12">UBND Tỉnh Cà Mau</option>
+                <option value="H13">UBND Thành phố Cần Thơ</option>
+              </select>
+              <button id="clearOrgBtn" title="Xóa chọn" class="absolute right-8 text-gray-500 hover:text-gray-800 p-1">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 absolute right-3 pointer-events-none"></i>
+            </div>
+          </div>
+
+          <!-- Từ ngày -->
+          <div class="floating-group">
+            <label class="floating-label">Từ ngày</label>
+            <div class="relative flex items-center bg-[#F2F2F2] rounded-md border border-transparent focus-within:border-[#D46B38] focus-within:bg-white transition">
+              <input id="filterFromDate" type="text" value="01/12/2026" class="w-full bg-transparent px-3.5 py-2.5 pr-10 text-sm text-gray-800 focus:outline-none" />
+              <i data-lucide="calendar" class="w-4 h-4 text-gray-500 absolute right-3 pointer-events-none"></i>
+            </div>
+          </div>
+
+          <!-- Đến ngày -->
+          <div class="floating-group">
+            <label class="floating-label">Đến ngày</label>
+            <div class="relative flex items-center bg-[#F2F2F2] rounded-md border border-transparent focus-within:border-[#D46B38] focus-within:bg-white transition">
+              <input id="filterToDate" type="text" value="22/12/2026" class="w-full bg-transparent px-3.5 py-2.5 pr-10 text-sm text-gray-800 focus:outline-none" />
+              <i data-lucide="calendar" class="w-4 h-4 text-gray-500 absolute right-3 pointer-events-none"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- HÀNG NÚT CHỨC NĂNG CĂN PHẢI -->
+        <div class="flex flex-wrap items-center justify-end gap-2.5 mb-5">
+          <button id="btnStat" class="inline-flex items-center gap-2 bg-[#D46B38] hover:bg-[#BE5B2C] text-white text-sm font-medium px-4 py-2 rounded-md shadow-xs transition cursor-pointer">
+            <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+            <span>Thống kê</span>
+          </button>
+          <button onclick="showToast('Đang xuất file Excel báo cáo...')" class="inline-flex items-center gap-2 bg-[#0095DA] hover:bg-[#007FB9] text-white text-sm font-medium px-4 py-2 rounded-md shadow-xs transition cursor-pointer">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i>
+            <span>Xuất excel</span>
+          </button>
+          <button onclick="showToast('Đã lưu trữ bản báo cáo hiện tại.')" class="inline-flex items-center gap-2 bg-[#0095DA] hover:bg-[#007FB9] text-white text-sm font-medium px-4 py-2 rounded-md shadow-xs transition cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Lưu trữ</span>
+          </button>
+          <button onclick="showToast('Mở danh sách báo cáo đã lưu trữ.')" class="inline-flex items-center gap-2 bg-[#0095DA] hover:bg-[#007FB9] text-white text-sm font-medium px-4 py-2 rounded-md shadow-xs transition cursor-pointer">
+            <i data-lucide="folder" class="w-4 h-4"></i>
+            <span>Danh sách lưu trữ</span>
+          </button>
+        </div>
+
+        <!-- BẢNG BÁO CÁO -->
+        <div class="bg-white rounded-md shadow-xs overflow-x-auto max-h-[540px]">
+          <table class="report-table w-full text-[13px] text-center border-collapse min-w-[1050px]">
+            <thead class="sticky top-0 z-10">
+              <tr>
+                <th class="px-2 py-3 w-12">STT</th>
+                <th class="px-2 py-3 w-28">Mã định danh TTP</th>
+                <th class="px-3 py-3 min-w-[175px]">Tên TTP</th>
+                <th class="px-2 py-3 w-24">Tổng phát sinh</th>
+                <th class="px-2 py-3 w-20">Nộp trực tiếp</th>
+                <th class="px-2 py-3 w-20">Nộp trực tuyến</th>
+                <th class="px-2 py-3 w-24">Tổng tiếp nhận</th>
+                <th class="px-2 py-3 w-20">Trực tiếp</th>
+                <th class="px-2 py-3 w-20">Trực tuyến</th>
+                <th class="px-2 py-3 w-20">Tồn kì trước</th>
+                <th class="px-2 py-3 w-20">Đã xử lý</th>
+                <th class="px-2 py-3 w-20">Đang xử lý</th>
+                <th class="px-2 py-3 w-20">Không xử lý</th>
+                <th class="px-2 py-3 w-24">Thanh toán trực tuyến</th>
+              </tr>
+              <tr class="text-xs text-gray-600">
+                <th class="py-2">(1)</th>
+                <th class="py-2">(2)</th>
+                <th class="py-2">(3)</th>
+                <th class="py-2">(4)=(5)+(6)</th>
+                <th class="py-2">(5)</th>
+                <th class="py-2">(6)</th>
+                <th class="py-2">(7)=(8)+(9)</th>
+                <th class="py-2">(8)</th>
+                <th class="py-2">(9)</th>
+                <th class="py-2">(10)</th>
+                <th class="py-2">(11)</th>
+                <th class="py-2">(12)</th>
+                <th class="py-2">(13)</th>
+                <th class="py-2">(14)</th>
+              </tr>
+            </thead>
+            <tbody id="reportBody">
+              <!-- Dữ liệu sẽ được render bằng JS -->
+            </tbody>
+            <tfoot id="reportFooter">
+              <!-- Dòng Tổng cộng sẽ được render bằng JS -->
+            </tfoot>
+          </table>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL / POPUP XEM CHI TIẾT DANH SÁCH HỒ SƠ -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-[2px] p-3 sm:p-6">
+    <div id="modalContent" class="modal-animate bg-white w-full max-w-[1200px] max-h-[90vh] rounded-xl shadow-2xl flex flex-col overflow-hidden border border-gray-200">
+      
+      <!-- Header Popup -->
+      <div class="px-5 py-4 border-b border-gray-200 flex items-start justify-between gap-4 bg-white">
+        <div>
+          <h2 id="modalTitle" class="text-base sm:text-lg font-bold text-gray-900">
+            Danh sách hồ sơ - Tất cả
+          </h2>
+          <p id="modalSubtitle" class="text-xs sm:text-sm text-gray-500 mt-0.5">
+            Thời gian thống kê: từ ngày 01/12/2026 đến ngày 22/12/2026
+          </p>
+        </div>
+        <button id="closeModalX" class="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition cursor-pointer" title="Đóng (Esc)">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Thanh công cụ trong Popup -->
+      <div class="px-5 py-3 bg-[#FAFAFA] border-b border-gray-200 flex items-center justify-start">
+        <div class="relative w-full sm:w-[420px]">
+          <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="popupSearch" type="text" placeholder="Tìm nhanh theo Mã hồ sơ, Mã TTHC" class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-gray-300 rounded-md focus:outline-none focus:border-[#D46B38] focus:ring-1 focus:ring-[#D46B38]/30 transition" />
+        </div>
+      </div>
+
+      <!-- Bảng dữ liệu chi tiết -->
+      <div class="flex-1 overflow-auto p-4 bg-white">
+        <div class="overflow-x-auto border border-gray-200 rounded-lg">
+          <table class="w-full text-[13px] text-left border-collapse min-w-[1100px]">
+            <thead class="bg-[#F0F0F0] text-gray-700 sticky top-0 z-10">
+              <tr>
+                <th class="px-3 py-2.5 border-b border-r border-gray-200 text-center w-12 font-semibold">STT</th>
+                <th class="px-3 py-2.5 border-b border-r border-gray-200 font-semibold w-44">Mã hồ sơ</th>
+                <th class="px-3 py-2.5 border-b border-r border-gray-200 font-semibold w-28">Mã TTHC</th>
+                <th class="px-3 py-2.5 border-b border-r border-gray-200 font-semibold min-w-[240px]">Tên thủ tục hành chính</th>
+                <th id="dynamicTtpHeader" class="px-3 py-2.5 border-b border-r border-gray-200 font-semibold min-w-[180px] hidden">Tên TTP</th>
+                <th class="px-3 py-2.5 border-b border-r border-gray-200 font-semibold min-w-[160px]">Chủ hồ sơ</th>
+                <th class="px-3 py-2.5 border-b border-r border-gray-200 font-semibold text-center w-28">Hình thức nộp</th>
+                <th class="px-3 py-2.5 border-b border-r border-gray-200 font-semibold text-center w-36">Ngày tiếp nhận</th>
+                <th class="px-3 py-2.5 border-b border-r border-gray-200 font-semibold text-center w-28">Ngày trả kết quả</th>
+                <th class="px-3 py-2.5 border-b border-r border-gray-200 font-semibold text-center w-32">Trạng thái hồ sơ</th>
+                <th class="px-3 py-2.5 border-b border-gray-200 font-semibold text-center w-36">Trạng thái thanh toán</th>
+              </tr>
+            </thead>
+            <tbody id="detailTableBody" class="divide-y divide-gray-200">
+              <!-- Render bằng JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="emptySearchState" class="hidden py-10 text-center text-gray-500 text-sm">
+          Không tìm thấy hồ sơ nào phù hợp với từ khóa tìm kiếm.
+        </div>
+      </div>
+
+      <!-- Chân Popup: Chọn số bản ghi + Nút Đóng -->
+      <div class="px-5 py-3.5 bg-[#FAFAFA] border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Chọn số bản ghi & thông tin -->
+        <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-gray-600">
+          <div class="flex items-center gap-1.5">
+            <span>Hiển thị</span>
+            <select id="pageSizeSelect" class="border border-gray-300 rounded-md px-2 py-1 bg-white text-gray-800 focus:outline-none focus:border-[#D46B38]">
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+            <span>bản ghi/trang</span>
+          </div>
+          <span class="hidden sm:inline text-gray-300">|</span>
+          <span id="paginationInfo">Hiển thị 0 - 0 / Tổng số 0 bản ghi</span>
+        </div>
+
+        <!-- Nút Đóng -->
+        <div class="flex items-center justify-end">
+          <button id="closeModalBtn" class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-800 text-sm font-medium rounded-md transition cursor-pointer">
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO NHẸ -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden bg-gray-800 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMessage">Thông báo</span>
+  </div>
+
+  <script>
+    // Khởi tạo icon Lucide
+    lucide.createIcons();
+
+    // Định nghĩa các cột số liệu từ (4) đến (14)
+    const STAT_COLUMNS = [
+      { key: 'tongPhatSinh', label: 'Tổng phát sinh' },
+      { key: 'nopTrucTiep', label: 'Nộp trực tiếp' },
+      { key: 'nopTrucTuyen', label: 'Nộp trực tuyến' },
+      { key: 'tongTiepNhan', label: 'Tổng tiếp nhận' },
+      { key: 'trucTiep', label: 'Trực tiếp' },
+      { key: 'trucTuyen', label: 'Trực tuyến' },
+      { key: 'tonKiTruoc', label: 'Tồn kì trước' },
+      { key: 'daXuLy', label: 'Đã xử lý' },
+      { key: 'dangXuLy', label: 'Đang xử lý' },
+      { key: 'khongXuLy', label: 'Không xử lý' },
+      { key: 'thanhToanTrucTuyen', label: 'Thanh toán trực tuyến' }
+    ];
+
+    // Dữ liệu gốc đúng theo bảng báo cáo
+    const REPORT_DATA = [
+      { stt: 1, code: 'DVKT', name: 'Đơn vị Kiểm thử', tongPhatSinh: 0, nopTrucTiep: 0, nopTrucTuyen: 0, tongTiepNhan: 0, trucTiep: 0, trucTuyen: 0, tonKiTruoc: 0, daXuLy: 0, dangXuLy: 0, khongXuLy: 0, thanhToanTrucTuyen: 0 },
+      { stt: 2, code: 'H00', name: 'Kiểm định', tongPhatSinh: 28, nopTrucTiep: 28, nopTrucTuyen: 0, tongTiepNhan: 28, trucTiep: 28, trucTuyen: 0, tonKiTruoc: 8, daXuLy: 2, dangXuLy: 34, khongXuLy: 0, thanhToanTrucTuyen: 0 },
+      { stt: 3, code: 'H01', name: 'UBND Tỉnh An Giang', tongPhatSinh: 576, nopTrucTiep: 1, nopTrucTuyen: 575, tongTiepNhan: 596, trucTiep: 1, trucTuyen: 595, tonKiTruoc: 238, daXuLy: 465, dangXuLy: 1076, khongXuLy: 103, thanhToanTrucTuyen: 0 },
+      { stt: 4, code: 'H05', name: 'UBND Thành phố Bắc Ninh', tongPhatSinh: 3175, nopTrucTiep: 4, nopTrucTuyen: 3171, tongTiepNhan: 3052, trucTiep: 4, trucTuyen: 3048, tonKiTruoc: 1336, daXuLy: 2232, dangXuLy: 5866, khongXuLy: 1074, thanhToanTrucTuyen: 0 },
+      { stt: 5, code: 'H12', name: 'UBND Tỉnh Cà Mau', tongPhatSinh: 448, nopTrucTiep: 1, nopTrucTuyen: 447, tongTiepNhan: 447, trucTiep: 1, trucTuyen: 446, tonKiTruoc: 430, daXuLy: 386, dangXuLy: 537, khongXuLy: 97, thanhToanTrucTuyen: 0 },
+      { stt: 6, code: 'H13', name: 'UBND Thành phố Cần Thơ', tongPhatSinh: 134, nopTrucTiep: 0, nopTrucTuyen: 134, tongTiepNhan: 132, trucTiep: 0, trucTuyen: 132, tonKiTruoc: 47, daXuLy: 97, dangXuLy: 455, khongXuLy: 31, thanhToanTrucTuyen: 0 }
+    ];
+
+    const TOTAL_ROW = {
+      code: 'ALL',
+      name: 'Tổng cộng',
+      tongPhatSinh: 37225,
+      nopTrucTiep: 369,
+      nopTrucTuyen: 36856,
+      tongTiepNhan: 36321,
+      trucTiep: 369,
+      trucTuyen: 35952,
+      tonKiTruoc: 17313,
+      daXuLy: 28809,
+      dangXuLy: 64247,
+      khongXuLy: 10607,
+      thanhToanTrucTuyen: 0
+    };
+
+    // Mẫu thủ tục hành chính (gồm Mã TTHC và Tên TTHC)
+    const SAMPLE_PROCEDURES = [
+      { code: '1.005129', name: 'Cấp lại giấy phép lao động cho người nước ngoài làm việc tại Việt Nam' },
+      { code: '1.002341', name: 'Thủ tục đăng ký thành lập hội có phạm vi hoạt động trong tỉnh' },
+      { code: '2.001085', name: 'Thủ tục cấp bản sao văn bằng, chứng chỉ từ sổ gốc' },
+      { code: '1.004412', name: 'Thủ tục giải quyết hưởng chế độ tinh giản biên chế' },
+      { code: '1.007903', name: 'Xác nhận thông tin cư trú phục vụ thủ tục hành chính' },
+      { code: '2.000518', name: 'Cấp giấy chứng nhận đủ điều kiện hoạt động dịch vụ việc làm' },
+      { code: '1.006214', name: 'Đăng ký thay đổi nội dung giấy phép hoạt động tổ chức phi chính phủ' },
+      { code: '1.003890', name: 'Thẩm định và phê duyệt điều lệ hội cấp xã/huyện' },
+      { code: '2.001420', name: 'Chứng thực bản sao từ bản chính giấy tờ, văn bản' },
+      { code: '1.008105', name: 'Cấp phép tổ chức hội nghị, hội thảo quốc tế tại địa phương' }
+    ];
+
+    const SAMPLE_NAMES = [
+      'Nguyễn Văn An', 'Trần Thị Bình', 'Lê Minh Cường', 'Phạm Thu Dung',
+      'Hoàng Quốc Huy', 'Vũ Thị Lan Anh', 'Đặng Quang Khải', 'Bùi Ngọc Mai',
+      'Đỗ Thanh Phong', 'Ngô Hải Yến'
+    ];
+
+    const SAMPLE_UNITS_BY_PROVINCE = {
+      DVKT: ['Bộ phận Kiểm thử Nghiệp vụ'],
+      H00: ['Trung tâm Kiểm định Chất lượng', 'Phòng Nghiệp vụ Kiểm định'],
+      H01: ['Sở Nội vụ tỉnh An Giang', 'Trung tâm Phục vụ HCC tỉnh An Giang', 'UBND TP. Long Xuyên'],
+      H05: ['Sở Nội vụ TP. Bắc Ninh', 'Trung tâm Phục vụ HCC Bắc Ninh', 'UBND TP. Từ Sơn'],
+      H12: ['Sở Nội vụ tỉnh Cà Mau', 'Trung tâm Phục vụ HCC tỉnh Cà Mau', 'UBND TP. Cà Mau'],
+      H13: ['Sở Nội vụ TP. Cần Thơ', 'Trung tâm Phục vụ HCC TP. Cần Thơ', 'UBND Quận Ninh Kiều'],
+      ALL: ['Sở Nội vụ tỉnh An Giang', 'Trung tâm Phục vụ HCC Bắc Ninh', 'Sở Nội vụ TP. Cần Thơ', 'Sở Nội vụ tỉnh Cà Mau']
+    };
+
+    // Trạng thái hiện tại của Popup
+    let modalState = {
+      provinceCode: 'ALL',
+      provinceName: 'Tất cả',
+      colKey: '',
+      colLabel: '',
+      totalCount: 0,
+      page: 1,
+      pageSize: 10,
+      searchTerm: ''
+    };
+
+    let toastTimer = null;
+
+    // Định dạng số có dấu chấm ngăn cách hàng nghìn
+    function formatNum(num) {
+      return Number(num || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    // Hiển thị thông báo toast nhẹ
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMessage');
+      if (!toast || !toastMsg) return;
+      toastMsg.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2500);
+    }
+
+    // Render bảng báo cáo theo bộ lọc cơ quan/đơn vị
+    function renderReportTable() {
+      const orgFilter = document.getElementById('filterOrg').value;
+      const tbody = document.getElementById('reportBody');
+      const tfoot = document.getElementById('reportFooter');
+
+      const rows = orgFilter === 'ALL'
+        ? REPORT_DATA
+        : REPORT_DATA.filter(r => r.code === orgFilter);
+
+      tbody.innerHTML = rows.map((row, idx) => {
+        const statCells = STAT_COLUMNS.map(col => {
+          const val = row[col.key];
+          if (val > 0) {
+            return `
+              <td class="px-2 py-2.5">
+                <button
+                  type="button"
+                  class="stat-link"
+                  title="Xem danh sách hồ sơ ${col.label} - ${row.name}"
+                  onclick="openDetailModal('${row.code}', '${row.name}', '${col.key}', '${col.label}', ${val})"
+                >${formatNum(val)}</button>
+              </td>
+            `;
+          }
+          return `<td class="px-2 py-2.5 text-gray-800">0</td>`;
+        }).join('');
+
+        return `
+          <tr>
+            <td class="px-2 py-2.5">${idx + 1}</td>
+            <td class="px-2 py-2.5">${row.code}</td>
+            <td class="px-3 py-2.5 text-left">${row.name}</td>
+            ${statCells}
+          </tr>
+        `;
+      }).join('');
+
+      // Tính dòng Tổng cộng (nếu chọn Tất cả thì dùng đúng số liệu gốc từ ảnh)
+      const summary = orgFilter === 'ALL'
+        ? TOTAL_ROW
+        : rows.reduce((acc, row) => {
+            STAT_COLUMNS.forEach(c => {
+              acc[c.key] = (acc[c.key] || 0) + row[c.key];
+            });
+            return acc;
+          }, { code: orgFilter, name: rows[0] ? rows[0].name : 'Tất cả' });
+
+      const summaryTitle = orgFilter === 'ALL' ? 'Tất cả' : summary.name;
+      const totalCells = STAT_COLUMNS.map(col => {
+        const val = summary[col.key] || 0;
+        if (val > 0) {
+          return `
+            <td class="px-2 py-3">
+              <button
+                type="button"
+                class="stat-link !font-bold"
+                title="Xem danh sách hồ sơ ${col.label} - ${summaryTitle}"
+                onclick="openDetailModal('${summary.code}', '${summaryTitle}', '${col.key}', '${col.label}', ${val})"
+              >${formatNum(val)}</button>
+            </td>
+          `;
+        }
+        return `<td class="px-2 py-3">0</td>`;
+      }).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="3" class="px-3 py-3 text-center">Tổng cộng</td>
+          ${totalCells}
+        </tr>
+      `;
+    }
+
+    // Tạo bản ghi hồ sơ mẫu nhất quán theo chỉ mục
+    function generateRecord(index) {
+      const { provinceCode, colKey } = modalState;
+      const provincePool = REPORT_DATA.filter(r => r.code !== 'DVKT');
+      const matchedProvince = provinceCode === 'ALL'
+        ? provincePool[index % provincePool.length]
+        : (REPORT_DATA.find(r => r.code === provinceCode) || { code: provinceCode, name: modalState.provinceName });
+      const prefix = matchedProvince.code;
+      const dayNum = (index % 20) + 1;
+      const dueNum = Math.min(dayNum + 7, 28);
+      const day = String(dayNum).padStart(2, '0');
+      const dueDay = String(dueNum).padStart(2, '0');
+      const recordCode = `${prefix}.202612${day}-${String(1000 + index)}`;
+
+      let submitMethod = index % 3 === 0 ? 'Trực tiếp' : 'Trực tuyến';
+      if (colKey === 'nopTrucTiep' || colKey === 'trucTiep') submitMethod = 'Trực tiếp';
+      if (colKey === 'nopTrucTuyen' || colKey === 'trucTuyen' || colKey === 'thanhToanTrucTuyen') submitMethod = 'Trực tuyến';
+
+      let status = ['Đang xử lý', 'Đã xử lý', 'Đang xử lý', 'Không xử lý'][index % 4];
+      if (colKey === 'daXuLy') status = 'Đã xử lý';
+      if (colKey === 'dangXuLy') status = 'Đang xử lý';
+      if (colKey === 'khongXuLy') status = 'Không xử lý';
+
+      let paymentStatus = ['Đã thanh toán', 'Chưa thanh toán', 'Không thu phí'][index % 3];
+      if (colKey === 'thanhToanTrucTuyen') paymentStatus = 'Đã thanh toán';
+
+      const proc = SAMPLE_PROCEDURES[index % SAMPLE_PROCEDURES.length];
+
+      return {
+        stt: index + 1,
+        code: recordCode,
+        tthcCode: proc.code,
+        procedure: proc.name,
+        ttpName: matchedProvince.name,
+        applicant: SAMPLE_NAMES[index % SAMPLE_NAMES.length],
+        method: submitMethod,
+        submitDate: `${day}/12/2026 ${String(8 + (index % 9)).padStart(2, '0')}:${String((index * 7) % 60).padStart(2, '0')}`,
+        dueDate: `${dueDay}/12/2026`,
+        status,
+        paymentStatus
+      };
+    }
+
+    // Định dạng cột Trạng thái hồ sơ: chỉ đổi màu chữ, không in đậm, không nền/viền
+    function getStatusBadge(status) {
+      let colorClass = 'text-gray-700';
+      if (status === 'Đang xử lý') colorClass = 'text-amber-600';
+      else if (status === 'Đã xử lý') colorClass = 'text-emerald-600';
+      else if (status === 'Không xử lý') colorClass = 'text-red-600';
+      return `<span class="font-normal ${colorClass}">${status}</span>`;
+    }
+
+    // Mở Popup chi tiết danh sách hồ sơ
+    function openDetailModal(provinceCode, provinceName, colKey, colLabel, totalCount) {
+      const fromDate = document.getElementById('filterFromDate').value || '01/12/2026';
+      const toDate = document.getElementById('filterToDate').value || '22/12/2026';
+
+      modalState = {
+        provinceCode,
+        provinceName,
+        colKey,
+        colLabel,
+        totalCount,
+        page: 1,
+        pageSize: parseInt(document.getElementById('pageSizeSelect').value, 10) || 10,
+        searchTerm: ''
+      };
+
+      document.getElementById('modalTitle').textContent = `Danh sách hồ sơ ${colLabel} - ${provinceName}`;
+      document.getElementById('modalSubtitle').textContent = `Thời gian thống kê: từ ngày ${fromDate} đến ngày ${toDate}`;
+      document.getElementById('popupSearch').value = '';
+
+      renderDetailTable();
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+      lucide.createIcons();
+    }
+
+    // Đóng Popup chi tiết
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    // Render bảng chi tiết trong Popup
+    function renderDetailTable() {
+      const tbody = document.getElementById('detailTableBody');
+      const emptyState = document.getElementById('emptySearchState');
+      const paginationInfo = document.getElementById('paginationInfo');
+      const dynamicTtpHeader = document.getElementById('dynamicTtpHeader');
+
+      const { provinceCode, totalCount, pageSize, searchTerm } = modalState;
+      const isTotalView = provinceCode === 'ALL';
+
+      if (dynamicTtpHeader) {
+        dynamicTtpHeader.classList.toggle('hidden', !isTotalView);
+      }
+
+      const sampleCount = Math.min(totalCount, Math.max(pageSize, 50));
+      const allSamples = [];
+
+      for (let i = 0; i < sampleCount; i++) {
+        allSamples.push(generateRecord(i));
+      }
+
+      const keyword = searchTerm.trim().toLowerCase();
+      const filtered = keyword
+        ? allSamples.filter(r =>
+            r.code.toLowerCase().includes(keyword) ||
+            r.tthcCode.toLowerCase().includes(keyword) ||
+            r.procedure.toLowerCase().includes(keyword) ||
+            r.applicant.toLowerCase().includes(keyword) ||
+            (isTotalView && r.ttpName.toLowerCase().includes(keyword))
+          )
+        : allSamples;
+
+      const displayed = filtered.slice(0, pageSize);
+
+      if (displayed.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        paginationInfo.textContent = 'Hiển thị 0 - 0 / Tổng số 0 bản ghi';
+      } else {
+        emptyState.classList.add('hidden');
+        tbody.innerHTML = displayed.map((r, idx) => `
+          <tr class="hover:bg-gray-50 transition">
+            <td class="px-3 py-2.5 border-r border-gray-200 text-center text-gray-700">${idx + 1}</td>
+            <td class="px-3 py-2.5 border-r border-gray-200 text-blue-600 font-normal whitespace-nowrap">
+              <a href="javascript:void(0)" class="hover:underline">${r.code}</a>
+            </td>
+            <td class="px-3 py-2.5 border-r border-gray-200 text-gray-800 whitespace-nowrap">${r.tthcCode}</td>
+            <td class="px-3 py-2.5 border-r border-gray-200 text-gray-800">${r.procedure}</td>
+            ${isTotalView ? `<td class="px-3 py-2.5 border-r border-gray-200 text-gray-700">${r.ttpName}</td>` : ''}
+            <td class="px-3 py-2.5 border-r border-gray-200 text-gray-800">${r.applicant}</td>
+            <td class="px-3 py-2.5 border-r border-gray-200 text-center font-normal text-[#1f2937] whitespace-nowrap">${r.method}</td>
+            <td class="px-3 py-2.5 border-r border-gray-200 text-center text-gray-700 whitespace-nowrap">${r.submitDate}</td>
+            <td class="px-3 py-2.5 border-r border-gray-200 text-center text-gray-700 whitespace-nowrap">${r.dueDate}</td>
+            <td class="px-3 py-2.5 border-r border-gray-200 text-center whitespace-nowrap">${getStatusBadge(r.status)}</td>
+            <td class="px-3 py-2.5 text-center font-normal text-[#1f2937] whitespace-nowrap">${r.paymentStatus}</td>
+          </tr>
+        `).join('');
+
+        const displayTotal = keyword ? filtered.length : totalCount;
+        paginationInfo.textContent = `Hiển thị 1 - ${displayed.length} / Tổng số ${formatNum(displayTotal)} bản ghi`;
+      }
+    }
+
+    // Gắn các sự kiện tương tác
+    document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.classList.toggle('hidden');
+      sidebar.classList.toggle('md:block');
+    });
+
+    document.getElementById('clearOrgBtn').addEventListener('click', () => {
+      document.getElementById('filterOrg').value = 'ALL';
+      renderReportTable();
+    });
+
+    document.getElementById('filterOrg').addEventListener('change', renderReportTable);
+    document.getElementById('btnStat').addEventListener('click', () => {
+      renderReportTable();
+      showToast('Đã cập nhật số liệu thống kê.');
+    });
+
+    document.getElementById('closeModalX').addEventListener('click', closeDetailModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeDetailModal);
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+      if (e.target.id === 'detailModal') closeDetailModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDetailModal();
+    });
+
+    document.getElementById('popupSearch').addEventListener('input', (e) => {
+      modalState.searchTerm = e.target.value;
+      renderDetailTable();
+    });
+
+    document.getElementById('pageSizeSelect').addEventListener('change', (e) => {
+      modalState.pageSize = parseInt(e.target.value, 10) || 10;
+      renderDetailTable();
+    });
+
+    // Khởi tạo bảng báo cáo lần đầu
+    renderReportTable();
+  </script>
+</body>
+</html>
